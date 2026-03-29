@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HABIT TRACKER — LUCAS CANTERGIANI</title>
+    <meta name="description" content="Dashboard personal de seguimiento de hábitos de Lucas Cantergiani.">
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="app" class="jarvis-container">
+
+        <!-- Background -->
+        <div class="bg-pattern"></div>
+        <div class="floating-code code-1">◈</div>
+        <div class="floating-code code-2">⬡</div>
+
+        <!-- SVG Gradient Defs (hidden) -->
+        <svg width="0" height="0" style="position:absolute">
+            <defs>
+                <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#a855f7"/>
+                    <stop offset="100%" stop-color="#3b82f6"/>
+                </linearGradient>
+            </defs>
+        </svg>
+
+        <!-- ====== LOGIN OVERLAY ====== -->
+        <div id="loginOverlay" class="modal-overlay" style="z-index: 1000; display: flex;">
+            <div class="modal-container glass-panel" style="width: 420px; padding: 2.5rem; text-align: center;">
+                <div style="margin-bottom: 1.5rem;">
+                    <i data-lucide="shield-check" style="width: 44px; height: 44px; margin: 0 auto 1rem; color: #a855f7; display: block;"></i>
+                    <h2 style="font-size: 1.4rem; font-weight: 800; margin-bottom: 0.35rem;">ACCESO AL SISTEMA</h2>
+                    <p style="font-size: 0.78rem; color: #475569; font-family: 'JetBrains Mono', monospace; letter-spacing: 1px;">IDENTIFICACIÓN REQUERIDA</p>
+                </div>
+
+                <div class="form-group" style="text-align: left;">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" class="jarvis-input" placeholder="usuario@sistema.com">
+                </div>
+                <div class="form-group" style="text-align: left; margin-bottom: 2rem;">
+                    <label>Contraseña</label>
+                    <input type="password" id="loginPassword" class="jarvis-input" placeholder="••••••••">
+                </div>
+
+                <button id="loginBtn" class="jarvis-btn glow-btn solid" style="width: 100%;" onclick="app.login()">
+                    <i data-lucide="log-in" style="width:16px;height:16px;"></i>
+                    Ingresar
+                </button>
+                <p id="loginError" style="font-size: 0.8rem; color: #ef4444; margin-top: 1rem; display: none; font-family: 'JetBrains Mono', monospace;"></p>
+            </div>
+        </div>
+
+        <!-- ====== HEADER ====== -->
+        <header class="jarvis-header glass-panel">
+            <div class="system-status">
+                <div class="status-indicator online"></div>
+                <div class="status-text-container">
+                    <span class="status-title">HABIT TRACKER — LUCAS</span>
+                    <span class="status-subtitle font-mono">SISTEMA ACTIVO // BUILD 3.0</span>
+                </div>
+            </div>
+
+            <div class="header-center">
+                <div class="audio-visualizer">
+                    <div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div>
+                </div>
+            </div>
+
+            <div class="header-right">
+                <div style="display:flex; flex-direction:column; align-items:flex-end; gap:2px;">
+                    <div class="date-widget">
+                        <span id="currentDate" class="font-mono">26 MAR 2026</span>
+                    </div>
+                    <div class="time-widget">
+                        <span id="currentTime">00:00:00</span>
+                    </div>
+                </div>
+                <button class="jarvis-btn outline" onclick="app.logout()" style="width:auto; padding: 0.45rem 0.75rem; font-size: 0.75rem;" title="Cerrar Sesión">
+                    <i data-lucide="log-out" style="width: 14px; height: 14px;"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- ====== MAIN GRID ====== -->
+        <main class="jarvis-main">
+
+            <!-- === PANEL LEFT: METAS / PROYECTOS === -->
+            <section class="panel goals-panel glass-panel code-border">
+                <div class="panel-header">
+                    <i data-lucide="target" class="panel-icon"></i>
+                    <h2 class="panel-title">Proyectos</h2>
+                    <div class="panel-line"></div>
+                    <span class="panel-badge">METAS</span>
+                </div>
+                <div id="goalsContainer" class="scrolling-container custom-scrollbar">
+                    <!-- Goals injected by JS -->
+                </div>
+                <button class="jarvis-btn glow-btn outline mt-2" onclick="app.showAddGoalModal()">
+                    <i data-lucide="plus" style="width:15px;height:15px;"></i>
+                    Nueva Meta
+                </button>
+            </section>
+
+            <!-- === PANEL CENTER: HÁBITOS DE HOY === -->
+            <section class="panel habits-panel glass-panel code-border">
+                <div class="panel-header">
+                    <i data-lucide="zap" class="panel-icon"></i>
+                    <h2 class="panel-title">Hábitos de Hoy</h2>
+                    <div class="panel-line"></div>
+                    <span class="panel-badge" id="todayDayBadge">HOY</span>
+                </div>
+
+                <!-- Completion Ring -->
+                <div class="habit-completion-ring">
+                    <div class="ring-container">
+                        <svg class="ring-svg" viewBox="0 0 56 56">
+                            <circle class="ring-track" cx="28" cy="28" r="22"/>
+                            <circle class="ring-progress" id="ringProgress" cx="28" cy="28" r="22"/>
+                        </svg>
+                        <div class="ring-center-text" id="ringCenterText">0%</div>
+                    </div>
+                    <div class="ring-stats">
+                        <span class="ring-stat-label">Completados hoy</span>
+                        <span class="ring-stat-value" id="ringStatValue">0 / 0</span>
+                        <span class="ring-stat-sub" id="ringStatSub">Marcá tu primer hábito 🎯</span>
+                    </div>
+                </div>
+
+                <!-- Two-column split: Today | Tomorrow -->
+                <div class="habits-columns">
+                    <div class="habits-col">
+                        <div class="habits-col-header">
+                            <i data-lucide="sun" style="width:13px;height:13px;color:var(--neon-amber);"></i>
+                            <span id="todayColLabel">Hoy</span>
+                        </div>
+                        <div id="habitsContainer" class="scrolling-container custom-scrollbar habits-col-list">
+                            <!-- Today's habits injected by JS -->
+                        </div>
+                    </div>
+
+                    <div class="habits-col-divider"></div>
+
+                    <div class="habits-col">
+                        <div class="habits-col-header">
+                            <i data-lucide="moon" style="width:13px;height:13px;color:var(--neon-purple);"></i>
+                            <span id="tomorrowColLabel">Mañana</span>
+                        </div>
+                        <div id="tomorrowContainer" class="scrolling-container custom-scrollbar habits-col-list">
+                            <!-- Tomorrow's habits injected by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- === PANEL RIGHT: REPORTE MENSUAL === -->
+            <section class="panel report-panel glass-panel code-border">
+                <div class="panel-header">
+                    <i data-lucide="bar-chart-3" class="panel-icon"></i>
+                    <h2 class="panel-title">Reporte</h2>
+                    <div class="panel-line"></div>
+                    <span class="panel-badge">MES</span>
+                </div>
+
+                <div class="report-stat-box">
+                    <div class="report-main-stat font-mono" id="monthlyTotalRatio">0</div>
+                    <div class="report-subtitle">hábitos completados este mes</div>
+                </div>
+
+                <div class="scrolling-container custom-scrollbar" id="reportContainer">
+                    <!-- Monthly stats injected by JS -->
+                </div>
+            </section>
+
+            <!-- === PANEL BOTTOM: CALENDARIO SEMANAL === -->
+            <section class="panel calendar-panel glass-panel code-border">
+                <div class="panel-header" style="margin-bottom: 0.5rem;">
+                    <i data-lucide="calendar-clock" class="panel-icon"></i>
+                    <h2 class="panel-title">Calendario Semanal</h2>
+                    <div class="panel-line"></div>
+                    <span class="panel-badge">AGENDA</span>
+                </div>
+                <div id="calendarContainer" class="calendar-grid custom-scrollbar">
+                    <!-- Calendar grid injected by JS -->
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- ====== MODAL: MANIFIESTO MAÑANERO ====== -->
+    <div id="morningTextModalOverlay" class="modal-overlay hidden">
+        <div class="modal-container glass-panel" style="width: 680px; max-width: 92vw; padding: 2rem;">
+            <div class="modal-header">
+                <h3 class="modal-title" style="font-size: 1.1rem;">✨ Manifiesto Matutino</h3>
+                <button class="close-btn" onclick="app.closeMorningTextModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body custom-scrollbar" style="max-height: 58vh; overflow-y: auto; line-height: 1.75; font-size: 1rem; color: var(--text-secondary); padding-right: 1rem;">
+                <p style="margin-bottom: 1rem;">Yo Lucas Cantergiani soy una persona próspera y exitosa. Honesta, inteligente, que aprende fácilmente, con gran sentido del humor, que es sobria, leal, optimista, que se fija metas, que trabaja inteligentemente y me automotivo. Soy una persona disciplinada que me concentro, con gran autocontrol, entusiasta y diligente como trabajador de un equipo. Alguien que cuida su higiene y hace el mejor esfuerzo para que mi imagen sea saludable y permanezca bien cimentada.</p>
+                <p style="margin-bottom: 1rem;">Yo Lucas Cantergiani Soy un comunicador nato. Frente a la cámara, mi extroversión brilla con luz propia. Mis palabras fluyen con claridad y carisma, capturando la atención y el interés de mi audiencia. Mi marca personal es fuerte y respetada. Refleja quién soy y lo que valgo.</p>
+                <p style="margin-bottom: 1rem;">Hoy, a medida que interactúo con los demás, lo hago con la confianza de alguien que ya ha alcanzado un gran éxito. Mis conversaciones son atractivas y persuasivas. Soy un imán para las oportunidades y las relaciones positivas.</p>
+                <p style="margin-bottom: 1rem;">Esta realidad es mía. Vivo cada día con gratitud por mi riqueza, mi habilidad para comunicar y mi marca personal poderosa.</p>
+                <p style="margin-bottom: 1rem;">Gracias señor por darme prosperidad y riqueza. Esta riqueza es un reflejo de mi inteligencia, habilidad y persistencia.</p>
+                <p style="margin-bottom: 0;">Hoy será un día magnífico donde me sucederán cosas maravillosas con un futuro ilimitado.</p>
+            </div>
+            <div class="modal-footer" style="justify-content: center; border-top: 1px solid var(--border-subtle); margin-top: 1.5rem; padding-top: 1.25rem;">
+                <button class="jarvis-btn glow-btn solid" style="width: auto; padding: 0.75rem 2.5rem;" onclick="app.closeMorningTextModal()">
+                    <i data-lucide="check" style="width:15px;height:15px;"></i>
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== MODAL: BASE (Nueva Meta / Evento Calendario) ====== -->
+    <div id="modalOverlay" class="modal-overlay hidden">
+        <div id="modalContainer" class="modal-container glass-panel">
+            <div class="modal-header">
+                <h3 id="modalTitle" class="modal-title">Nueva Entrada</h3>
+                <button class="close-btn" onclick="app.closeModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="modalInputName">Descripción</label>
+                    <input type="text" id="modalInputName" class="jarvis-input" placeholder="Ingresá el nombre...">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="jarvis-btn outline" id="modalDeleteBtn" style="display:none; color: var(--danger-color); border-color: rgba(239,68,68,0.4); width: auto; padding: 0.6rem 1rem;">
+                    <i data-lucide="trash-2" style="width:14px;height:14px;"></i> Eliminar
+                </button>
+                <button class="jarvis-btn glow-btn solid" id="modalSubmitBtn" style="flex:1;">
+                    <i data-lucide="save" style="width:14px;height:14px;"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====== MODAL: DETALLE DE META (Hitos) ====== -->
+    <div id="goalDetailsModalOverlay" class="modal-overlay hidden">
+        <div class="modal-container glass-panel" style="width: 580px; padding: 2rem;">
+            <div class="modal-header">
+                <h3 id="goalDetailsTitle" class="modal-title" style="font-size: 1rem;">Detalle de Meta</h3>
+                <button class="close-btn" onclick="app.closeGoalDetailsModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="progress-overview" style="margin-bottom: 1.5rem;">
+                    <div class="progress-text">
+                        <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); letter-spacing: 1px; text-transform: uppercase;">Progreso del Proyecto</span>
+                        <span id="goalDetailsProgressText" class="font-mono" style="font-size: 1rem; font-weight: 800; color: var(--neon-blue);">0%</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div id="goalDetailsProgressBar" class="progress-bar-fill"></div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="display:flex; gap:0.5rem; margin-bottom: 1.5rem;">
+                    <input type="text" id="newMilestoneInput" class="jarvis-input" placeholder="Agregar siguiente hito...">
+                    <button class="jarvis-btn glow-btn solid" style="width: auto; padding: 0.75rem 1.25rem; flex-shrink: 0;" onclick="app.addMilestone()">
+                        <i data-lucide="plus" style="width:14px;height:14px;"></i>
+                    </button>
+                </div>
+
+                <div id="milestonesContainer" class="scrolling-container custom-scrollbar" style="max-height: 38vh;">
+                    <!-- Milestones injected by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+</html>
